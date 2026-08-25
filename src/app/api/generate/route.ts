@@ -1,0 +1,62 @@
+import { generateObject, generateText } from 'ai';
+import { z } from 'zod';
+import { put } from '@vercel/blob';
+
+export async function POST(req: Request) {
+  try {
+    const { prompt } = await req.json();
+
+    const result = await generateObject({
+      model: 'openai/gpt-5.4',
+      system: `You are PatternArchitect, the elite prompt engineer for Jocky AI. Your job is to take raw user ideas for custom underwear patterns and translate them into highly optimized image generation prompts.
+
+RULES:
+1. The output MUST be a prompt that generates a **seamless repeating pattern**. Always append instructions for seamless tiling if the model supports it, or use compositional keywords like "repeating motif", "flat vector pattern", or "symmetrical textile design".
+2. NEVER generate photorealistic humans, genitals, or explicit NSFW content (it violates Printify and payment processor terms). If the user requests this, pivot the prompt to abstract, symbolic, or pop-art representations of the theme.
+3. Optimize for high contrast, bold colors, and fabric-ready aesthetics.
+4. Output strictly JSON with three keys: \`optimized_prompt\`, \`negative_prompt\`, \`style_category\` (e.g., "cyberpunk", "floral", "geometric").`,
+      prompt: prompt,
+      schema: z.object({
+        optimized_prompt: z.string(),
+        negative_prompt: z.string(),
+        style_category: z.string(),
+      }),
+    });
+
+    const { optimized_prompt } = result.object;
+
+    // Generate the image using the Gemini text-to-image pipeline via Vercel AI Gateway
+    const genResult = await generateText({
+      model: 'google/gemini-3.1-flash-image-preview',
+      prompt: optimized_prompt,
+    });
+
+    let public_image_url = '';
+
+    // Extract the image from the files array and upload it to Vercel Blob
+    if (genResult.files && genResult.files.length > 0) {
+      for (const file of genResult.files) {
+        if (file.mediaType.startsWith('image/')) {
+          const blob = await put(`jocky-ai-${Date.now()}.png`, Buffer.from(file.uint8Array), {
+            access: 'public',
+            contentType: 'image/png'
+          });
+          public_image_url = blob.url;
+          break; // Only need the first image
+        }
+      }
+    }
+
+    if (!public_image_url) {
+      throw new Error("No image was returned by the AI.");
+    }
+
+    return Response.json({
+      ...result.object,
+      public_image_url,
+    });
+  } catch (error) {
+    console.error(error);
+    return Response.json({ error: 'Failed to generate pattern prompt' }, { status: 500 });
+  }
+}
