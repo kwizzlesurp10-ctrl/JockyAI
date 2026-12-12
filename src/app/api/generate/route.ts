@@ -1,4 +1,5 @@
-import { generateObject, generateText } from 'ai';
+import { generateImage, generateObject } from 'ai';
+import { openai } from '@ai-sdk/openai';
 import { z } from 'zod';
 import { put } from '@vercel/blob';
 
@@ -25,17 +26,24 @@ RULES:
 
     const { optimized_prompt } = result.object;
 
-    // Generate the image using the Gemini text-to-image pipeline via Vercel AI Gateway
-    const genResult = await generateText({
-      model: 'google/gemini-3.1-flash-image-preview',
-      prompt: optimized_prompt,
+    // Generate the image using an image-capable model via Vercel AI Gateway
+    const genResult = await generateImage({
+      model: openai.image('gpt-image-1-mini'),
+      prompt: `${optimized_prompt}\n\nCreate a seamless repeating textile pattern for apparel.`,
+      size: '1024x1024',
+      providerOptions: {
+        openai: {
+          outputFormat: 'png',
+          moderation: 'low',
+        },
+      },
     });
 
     let public_image_url = '';
 
-    // Extract the image from the files array and upload it to Vercel Blob
-    if (genResult.files && genResult.files.length > 0) {
-      for (const file of genResult.files) {
+    // Extract the image from the images array and upload it to Vercel Blob
+    if (genResult.images && genResult.images.length > 0) {
+      for (const file of genResult.images) {
         if (file.mediaType.startsWith('image/')) {
           const blob = await put(`jocky-ai-${Date.now()}.png`, Buffer.from(file.uint8Array), {
             access: 'public',
