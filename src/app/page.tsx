@@ -82,10 +82,17 @@ export default function Home() {
                   </div>
                   
                   <button 
-                    onClick={() => window.location.href = `/api/checkout?imageUrl=${encodeURIComponent(result.public_image_url)}`}
+                    onClick={() => window.location.href = `/api/checkout?imageUrl=${encodeURIComponent(result.public_image_url)}&type=${encodeURIComponent('boxer-brief')}`}
                     className="w-full px-8 py-4 bg-fuchsia-600 text-white font-bold uppercase tracking-wider hover:bg-fuchsia-500 transition-colors"
                   >
-                    Buy This 1-of-1 Design - $48
+                    Buy Boxer Briefs - $32
+                  </button>
+
+                  <button 
+                    onClick={() => window.location.href = `/api/checkout?imageUrl=${encodeURIComponent(result.public_image_url)}&type=${encodeURIComponent('jockstrap')}`}
+                    className="w-full px-8 py-4 mt-3 bg-white text-black font-bold uppercase tracking-wider hover:bg-gray-200 transition-colors"
+                  >
+                    Buy Jockstrap - $48 (Premium)
                   </button>
                 </div>
               ) : (

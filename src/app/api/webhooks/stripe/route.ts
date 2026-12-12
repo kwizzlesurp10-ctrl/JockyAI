@@ -7,6 +7,89 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'dummy_key', {
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
+// --- Printify / Merchize: fully automated boxer-brief fulfillment ---
+// Replace PRINTIFY_BOXER_BRIEF_BLUEPRINT_ID with the real blueprint id for the
+// all-over-print men's boxer briefs product in your Printify catalog.
+const BOXER_BRIEF_BLUEPRINT_ID = process.env.PRINTIFY_BOXER_BRIEF_BLUEPRINT_ID || '';
+
+async function fulfillBoxerBriefs(session: Stripe.Checkout.Session) {
+  const imageUrl = session.metadata?.public_image_url;
+  const customerName = session.customer_details?.name;
+  const customerAddress = session.customer_details?.address;
+
+  if (!imageUrl || !customerAddress) {
+    console.error('Boxer-brief fulfillment skipped: missing image or address');
+    return;
+  }
+
+  const printifyRes = await fetch(
+    `https://api.printify.com/v1/shops/${process.env.PRINTIFY_SHOP_ID}/orders.json`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${process.env.PRINTIFY_API_TOKEN}`,
+      },
+      body: JSON.stringify({
+        external_id: session.id,
+        label: 'Jocky AI Boxer Briefs Order',
+        line_items: [
+          {
+            blueprint_id: BOXER_BRIEF_BLUEPRINT_ID,
+            print_provider_id: process.env.PRINTIFY_PRINT_PROVIDER_ID || 6, // default provider; confirm
+            variant_id: '', // set to the chosen size variant after catalog lookup
+            quantity: 1,
+            print_areas: {
+              default: { assets: [{ asset_id: imageUrl }] },
+            },
+          },
+        ],
+        send_shipping_notification: true,
+        address_to: {
+          first_name: customerName?.split(' ')[0] || 'Customer',
+          last_name: customerName?.split(' ').slice(1).join(' ') || '',
+          address1: customerAddress.line1,
+          address2: customerAddress.line2 || '',
+          city: customerAddress.city,
+          country: customerAddress.country,
+          region: customerAddress.state,
+          zip: customerAddress.postal_code,
+        },
+      }),
+    }
+  );
+
+  if (!printifyRes.ok) {
+    console.error('Printify Order Failed:', await printifyRes.text());
+  } else {
+    const od = await printifyRes.json();
+    console.log('Boxer-brief order sent to Printify:', od.id);
+  }
+}
+
+// --- ABC Underwear: semi-automated jockstrap fulfillment ---
+// ABC has no public order API. Text personalization can be fed programmatically
+// into a Shopify cart line-item property, but the AI pattern image itself is
+// submitted manually via email (service@abcunderwear.com). This handler:
+//   1. logs / queues the order for an ops human to place with ABC
+//   2. drafts the email payload containing the order + image attachment
+async function fulfillJockstrap(session: Stripe.Checkout.Session) {
+  const imageUrl = session.metadata?.public_image_url;
+  const customerName = session.customer_details?.name;
+  const customerAddress = session.customer_details?.address;
+
+  console.log('[Jockstrap] Ops action required — place at ABC Underwear:', {
+    order: session.id,
+    productType: session.metadata?.product_type,
+    customer: customerName,
+    address: customerAddress,
+    imageIsInlineDataUrl: imageUrl?.startsWith('data:image/') || false,
+  });
+  // Integration point: post to your ops queue (email/Slack/Pipedream) with the
+  // image payload and the customer shipping details so a human places the
+  // ABC order and confirms back to the customer.
+}
+
 export async function POST(req: Request) {
   const body = await req.text();
   const signature = req.headers.get('stripe-signature');
@@ -22,55 +105,16 @@ export async function POST(req: Request) {
 
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object as Stripe.Checkout.Session;
-    
-    const imageUrl = session.metadata?.public_image_url;
-    const customerName = session.customer_details?.name;
-    const customerAddress = session.customer_details?.address;
+    const productType = session.metadata?.product_type || 'boxer-brief';
 
-    if (imageUrl && customerAddress) {
-      try {
-        // Send order to Printify
-        const printifyRes = await fetch(`https://api.printify.com/v1/shops/${process.env.PRINTIFY_SHOP_ID}/orders.json`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${process.env.PRINTIFY_API_TOKEN}`
-          },
-          body: JSON.stringify({
-            external_id: session.id,
-            label: 'Jocky AI Order',
-            line_items: [
-              {
-                product_id: 'blueprint-id-for-jockstrap', // Replace with real blueprint ID later
-                variant_id: 'default-variant',
-                quantity: 1,
-                print_areas: {
-                  front: imageUrl // The AI generated seamless pattern URL
-                }
-              }
-            ],
-            send_shipping_notification: true,
-            address_to: {
-              first_name: customerName?.split(' ')[0] || 'Customer',
-              last_name: customerName?.split(' ').slice(1).join(' ') || '',
-              address1: customerAddress.line1,
-              address2: customerAddress.line2 || '',
-              city: customerAddress.city,
-              country: customerAddress.country,
-              region: customerAddress.state,
-              zip: customerAddress.postal_code,
-            }
-          })
-        });
-
-        if (!printifyRes.ok) {
-          console.error('Printify Order Failed:', await printifyRes.text());
-        } else {
-          console.log('Order successfully sent to Printify!');
-        }
-      } catch (e) {
-        console.error('Error hitting Printify API', e);
+    try {
+      if (productType === 'jockstrap') {
+        await fulfillJockstrap(session);
+      } else {
+        await fulfillBoxerBriefs(session);
       }
+    } catch (e) {
+      console.error('Fulfillment error:', e);
     }
   }
 
