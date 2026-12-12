@@ -8,7 +8,7 @@ export async function POST(req: Request) {
     const { prompt } = await req.json();
 
     const result = await generateObject({
-      model: 'openai/gpt-5.4',
+      model: 'openai/gpt-5.4-nano',
       system: `You are PatternArchitect, the elite prompt engineer for Jocky AI. Your job is to take raw user ideas for custom underwear patterns and translate them into highly optimized image generation prompts.
 
 RULES:
