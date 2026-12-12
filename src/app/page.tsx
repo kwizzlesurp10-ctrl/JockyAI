@@ -14,8 +14,8 @@ function SeamlessPattern({ imageUrl }: { imageUrl: string }) {
 
 function FittingRoomMockup({ imageUrl, garment }: { imageUrl: string; garment: GarmentType }) {
   return (
-    <div className="relative w-full bg-zinc-950 rounded-md overflow-hidden border border-zinc-800 flex items-center justify-center aspect-[4/3]">
-      <svg viewBox="0 0 400 300" className="w-full h-full" role="img" aria-label={`${garment} pattern preview`}>
+    <div className="relative w-full bg-zinc-950 rounded-md overflow-hidden border border-zinc-800 flex items-center justify-center aspect-[4/5] max-h-[60vh]">
+      <svg viewBox="0 0 400 320" className="w-full h-full" role="img" aria-label={`${garment} pattern preview`}>
         <defs>
           <SeamlessPattern imageUrl={imageUrl} />
         </defs>
@@ -24,21 +24,21 @@ function FittingRoomMockup({ imageUrl, garment }: { imageUrl: string; garment: G
           <g>
             {/* Men's AOP Boxer Briefs - front view silhouette */}
             <path
-              d="M40 20
-                 C40 10 60 4 200 4
-                 C340 4 360 10 360 20
-                 L356 96
-                 C355 150 320 188 280 208
+              d="M40 36
+                 C40 26 60 20 200 20
+                 C340 20 360 26 360 36
+                 L356 100
+                 C355 158 320 196 280 216
                  L276 270
                  C276 286 268 292 254 292
                  C240 292 234 284 236 268
-                 L242 206
-                 C214 222 186 222 158 206
+                 L242 216
+                 C214 232 186 232 158 216
                  L164 268
                  C166 284 160 292 146 292
                  C132 292 124 286 124 270
-                 L120 208
-                 C80 188 45 150 44 96
+                 L120 216
+                 C80 196 45 158 44 100
                  Z"
               fill="url(#seam)"
               stroke="#000"
@@ -46,51 +46,55 @@ function FittingRoomMockup({ imageUrl, garment }: { imageUrl: string; garment: G
               strokeOpacity="0.35"
             />
             {/* waistband */}
-            <rect x="40" y="4" width="320" height="26" fill="#111" opacity="0.85" />
+            <rect x="40" y="20" width="320" height="26" fill="#111" opacity="0.85" />
             {/* seam detail lines */}
             <g stroke="#000" strokeWidth="2" strokeOpacity="0.25" fill="none">
-              <path d="M200 30 L200 205" />
-              <path d="M44 60 C90 56 310 56 356 60" />
+              <path d="M200 46 L200 216" />
+              <path d="M44 80 C90 76 310 76 356 80" />
             </g>
           </g>
         ) : (
           <g>
             {/* Jockstrap - front silhouette: waistband, pouch, straps */}
-            <rect x="52" y="22" width="296" height="26" rx="4"
+            <rect x="52" y="30" width="296" height="26" rx="4"
               fill="#111" opacity="0.9" />
             <path
-              d="M70 24
-                 C70 18 96 12 200 12
-                 C304 12 330 18 330 24
-                 L327 48
-                 C324 88 266 128 200 130
-                 C134 128 76 88 73 48
+              d="M70 32
+                 C70 26 96 20 200 20
+                 C304 20 330 26 330 32
+                 L327 56
+                 C324 96 266 136 200 138
+                 C134 136 76 96 73 56
                  Z"
               fill="url(#seam)"
               stroke="#000" strokeWidth="2" strokeOpacity="0.35"
             />
             {/* pouch accent */}
             <path
-              d="M146 110 C150 150 250 150 254 110"
+              d="M146 118 C150 158 250 158 254 118"
               fill="none" stroke="#000" strokeWidth="3" strokeOpacity="0.3"
             />
             {/* leg straps */}
             <g stroke="#111" strokeWidth="7" strokeLinecap="round" opacity="0.9">
-              <path d="M84 26 C70 60 62 96 66 130" />
-              <path d="M316 26 C330 60 338 96 334 130" />
+              <path d="M84 34 C70 68 62 104 66 138" />
+              <path d="M316 34 C330 68 338 104 334 138" />
             </g>
             <g stroke="#555" strokeWidth="2" strokeLinecap="round">
-              <path d="M84 26 C70 60 62 96 66 130" fill="none" />
-              <path d="M316 26 C330 60 338 96 334 130" fill="none" />
+              <path d="M84 34 C70 68 62 104 66 138" fill="none" />
+              <path d="M316 34 C330 68 338 104 334 138" fill="none" />
             </g>
           </g>
         )}
+
+        <AopGuides />
       </svg>
 
       {/* inner shading for depth */}
       <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_60px_black]" />
       <span className="absolute bottom-2 left-3 text-[10px] uppercase tracking-widest text-zinc-500">
-        {garment === 'boxer' ? 'AOP Boxer Briefs' : 'Jockstrap (Premium)'}
+        {garment === 'boxer'
+          ? `AOP Boxer Briefs · blueprint 406 · template 3800×5200`
+          : 'Jockstrap (Premium) · pouch print'}
       </span>
     </div>
   );
@@ -122,6 +126,24 @@ function GarmentPicker({ value, onChange }: { value: GarmentType; onChange: (g: 
         );
       })}
     </div>
+  );
+}
+
+// AOP safe/print/bleed overlay drawn over the garment so the preview matches
+// the print blueprint the fulfillment provider actually uses.
+function AopGuides() {
+  return (
+    <g pointerEvents="none" aria-hidden="true">
+      {/* print area boundary (blueprint canvas) */}
+      <rect x="6" y="6" width="388" height="288" fill="none"
+        stroke="#22d3ee" strokeOpacity="0.5" strokeWidth="1.5" strokeDasharray="6 5" />
+      {/* safe area - dashed line, keep important elements inside */}
+      <rect x="34" y="34" width="332" height="232" fill="#22d3ee"
+        fillOpacity="0.04" stroke="#22d3ee" strokeOpacity="0.35" strokeWidth="1" strokeDasharray="3 4" />
+      <text x="12" y="316" fill="#38bdf8" fillOpacity="0.7" fontSize="9" fontFamily="monospace">
+        BLEED  ·  PRINT AREA  ·  SAFE  (avoid seams)
+      </text>
+    </g>
   );
 }
 
