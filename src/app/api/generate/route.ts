@@ -39,16 +39,26 @@ RULES:
     });
 
     let public_image_url = '';
+    let embedded_image: string | null = null;
 
     // Extract the image from the images array and upload it to Vercel Blob
     if (genResult.images && genResult.images.length > 0) {
       for (const file of genResult.images) {
         if (file.mediaType.startsWith('image/')) {
-          const blob = await put(`jocky-ai-${Date.now()}.png`, Buffer.from(file.uint8Array), {
-            access: 'public',
-            contentType: 'image/png'
-          });
-          public_image_url = blob.url;
+          const bytes = Buffer.from(file.uint8Array);
+          // Prefer Vercel Blob when a valid token is configured; fall back to an
+          // inline data URL so generation still works without Blob access.
+          try {
+            const blob = await put(`jocky-ai-${Date.now()}.png`, bytes, {
+              access: 'public',
+              contentType: 'image/png'
+            });
+            public_image_url = blob.url;
+          } catch (err) {
+            const base64 = bytes.toString('base64');
+            public_image_url = `data:image/png;base64,${base64}`;
+            embedded_image = public_image_url;
+          }
           break; // Only need the first image
         }
       }
@@ -61,6 +71,7 @@ RULES:
     return Response.json({
       ...result.object,
       public_image_url,
+      embedded_image,
     });
   } catch (error) {
     console.error(error);
