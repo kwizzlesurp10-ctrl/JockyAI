@@ -28,7 +28,7 @@ RULES:
 
     // Generate the image using an image-capable model via Vercel AI Gateway
     const genResult = await generateImage({
-      model: openai.image('gpt-image-1-mini'),
+      model: openai.image('gpt-image-2'),
       prompt: `${optimized_prompt}\n\nCreate a seamless repeating textile pattern for apparel.`,
       size: '1024x1024',
       providerOptions: {
