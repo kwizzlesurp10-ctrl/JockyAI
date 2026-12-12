@@ -8,9 +8,11 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'dummy_key', {
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 // --- Printify / Merchize: fully automated boxer-brief fulfillment ---
-// Replace PRINTIFY_BOXER_BRIEF_BLUEPRINT_ID with the real blueprint id for the
-// all-over-print men's boxer briefs product in your Printify catalog.
-const BOXER_BRIEF_BLUEPRINT_ID = process.env.PRINTIFY_BOXER_BRIEF_BLUEPRINT_ID || '';
+// Blueprint 406 = "Men's Boxer Briefs (AOP) – Generic brand" (confirmed via
+// Printify public catalog: /v1/catalog/blueprints.json). Variant and provider
+// IDs require the authenticated API token and your shop catalog, so they are
+// read from env to avoid hardcoding a size/region you may not use.
+const BOXER_BRIEF_BLUEPRINT_ID = 406;
 
 async function fulfillBoxerBriefs(session: Stripe.Checkout.Session) {
   const imageUrl = session.metadata?.public_image_url;
@@ -36,8 +38,8 @@ async function fulfillBoxerBriefs(session: Stripe.Checkout.Session) {
         line_items: [
           {
             blueprint_id: BOXER_BRIEF_BLUEPRINT_ID,
-            print_provider_id: process.env.PRINTIFY_PRINT_PROVIDER_ID || 6, // default provider; confirm
-            variant_id: '', // set to the chosen size variant after catalog lookup
+            print_provider_id: Number(process.env.PRINTIFY_PRINT_PROVIDER_ID || 6),
+            variant_id: Number(process.env.PRINTIFY_BOXER_BRIEF_VARIANT_ID || 0),
             quantity: 1,
             print_areas: {
               default: { assets: [{ asset_id: imageUrl }] },
