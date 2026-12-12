@@ -1,14 +1,17 @@
 import { generateImage, generateObject } from 'ai';
-import { openai } from '@ai-sdk/openai';
+import { createOpenAI } from '@ai-sdk/openai';
 import { z } from 'zod';
 import { put } from '@vercel/blob';
+const gateway = createOpenAI({
+  apiKey: process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN || 'missing',
+});
 
 export async function POST(req: Request) {
   try {
     const { prompt } = await req.json();
 
     const result = await generateObject({
-      model: 'openai/gpt-5.4-nano',
+      model: gateway('openai/gpt-5.4-nano'),
       system: `You are PatternArchitect, the elite prompt engineer for Jocky AI. Your job is to take raw user ideas for custom underwear patterns and translate them into highly optimized image generation prompts.
 
 RULES:
@@ -28,7 +31,7 @@ RULES:
 
     // Generate the image using an image-capable model via Vercel AI Gateway
     const genResult = await generateImage({
-      model: openai.image('gpt-image-2'),
+      model: gateway.image('gpt-image-2'),
       prompt: `${optimized_prompt}\n\nCreate a seamless repeating textile pattern for apparel.`,
       size: '1024x1024',
       providerOptions: {
