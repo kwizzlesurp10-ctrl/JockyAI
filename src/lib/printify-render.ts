@@ -9,7 +9,9 @@
 //   3. read back mockup-selection and return the front render URL
 // Best-effort: any failure returns null so pattern generation never breaks.
 
-export async function getPrintifyRenderUrl(imageUrl: string): Promise<string | null> {
+export type PrintifyRender = { front: string | null; back: string | null };
+
+export async function getPrintifyRenderUrl(imageUrl: string): Promise<PrintifyRender | null> {
   const token = process.env.PRINTIFY_API_TOKEN;
   const shopId = process.env.PRINTIFY_SHOP_ID;
   const renderProductId = process.env.PRINTIFY_RENDER_PRODUCT_ID;
@@ -68,7 +70,7 @@ export async function getPrintifyRenderUrl(imageUrl: string): Promise<string | n
     });
     if (!put.ok) return null;
 
-    // 3. Read mockups; return the front render (mockup objects expose no
+    // 3. Read mockups; return front + back renders (mockup objects expose no
     //    position field - the camera angle lives in the src query string).
     const mk = await fetch(`${base}/products/${renderProductId}/mockup-selection.json`, { headers });
     if (!mk.ok) return null;
@@ -76,7 +78,10 @@ export async function getPrintifyRenderUrl(imageUrl: string): Promise<string | n
     const front =
       mockups.find((m) => (typeof m.src === 'string' && m.src.includes('front')) && !m.src.includes('person-front')) ||
       mockups[0];
-    return front?.src || null;
+    const back =
+      mockups.find((m) => (typeof m.src === 'string' && m.src.includes('camera_label=back')) && !m.src.includes('person-back')) ||
+      mockups.find((m) => typeof m.src === 'string' && m.src.includes('/back'));
+    return { front: front?.src || null, back: back?.src || null };
   } catch (err) {
     console.error('Printify render failed:', err);
     return null;

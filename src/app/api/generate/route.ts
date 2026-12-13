@@ -69,7 +69,7 @@ RULES:
       throw new Error("No image was returned by the AI.");
     }
 
-    const productionRenderUrl = process.env.PRINTIFY_RENDER_PRODUCT_ID
+    const productionRender = process.env.PRINTIFY_RENDER_PRODUCT_ID
       ? await getPrintifyRenderUrl(public_image_url)
       : null;
 
@@ -77,7 +77,8 @@ RULES:
       ...result.object,
       public_image_url,
       embedded_image,
-      production_render_url: productionRenderUrl,
+      production_render_url: productionRender?.front || null,
+      production_render_back_url: productionRender?.back || null,
     });
   } catch (error) {
     console.error(error);

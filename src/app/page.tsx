@@ -13,14 +13,26 @@ function SeamlessPattern({ imageUrl }: { imageUrl: string }) {
 }
 
 function FittingRoomMockup({ imageUrl, garment, productionUrl }: { imageUrl: string; garment: GarmentType; productionUrl?: string | null }) {
+  const [imgLoaded, setImgLoaded] = useState(false);
   return (
     <div className="relative w-full bg-zinc-950 rounded-md overflow-hidden border border-zinc-800 flex items-center justify-center aspect-[4/5] max-h-[60vh]">
       {productionUrl ? (
-        <img
-          src={productionUrl}
-          alt={`${garment} production render`}
-          className="w-full h-full object-contain"
-        />
+        <div className="relative w-full h-full">
+          {!imgLoaded && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex items-center gap-3 text-zinc-400">
+                <span className="inline-block w-4 h-4 border-2 border-fuchsia-500 border-t-transparent rounded-full animate-spin"></span>
+                <span className="text-xs uppercase tracking-widest">Rendering on Printify…</span>
+              </div>
+            </div>
+          )}
+          <img
+            src={productionUrl}
+            alt={`${garment} production render`}
+            onLoad={() => setImgLoaded(true)}
+            className={`w-full h-full object-contain transition-opacity duration-300 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+          />
+        </div>
       ) : (
         <svg viewBox="0 0 400 320" className="w-full h-full" role="img" aria-label={`${garment} pattern preview`}>
           <defs>
@@ -175,12 +187,17 @@ export default function Home() {
   const [result, setResult] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [garment, setGarment] = useState<GarmentType>('boxer');
+  const [view, setView] = useState<'front' | 'back'>('front');
 
-  // Per-generation real Printify render (front) of this pattern, produced by
-  // /api/generate via the mockup-selection path. Null when render is off, slow,
-  // or unavailable -> falls back to the accurate SVG silhouette.
+  // Per-generation real Printify render of this pattern, produced by /api/generate
+  // via the mockup-selection path. Null when render is off/slow/unavailable ->
+  // falls back to the accurate SVG silhouette. Front/back selectable for boxers.
   const productionUrl: string | null =
-    garment === 'boxer' ? result?.production_render_url || null : null;
+    garment === 'boxer'
+      ? view === 'back'
+        ? (result?.production_render_back_url || result?.production_render_url || null)
+        : (result?.production_render_url || null)
+      : null;
 
   const handleGenerate = async () => {
     if (!prompt) return;
@@ -258,7 +275,25 @@ export default function Home() {
               {result.public_image_url ? (
                 <div className="space-y-6">
                   <FittingRoomMockup imageUrl={result.public_image_url} garment={garment} productionUrl={productionUrl} />
-                  <GarmentPicker value={garment} onChange={setGarment} />
+                  <GarmentPicker value={garment} onChange={(g) => { setGarment(g); setView('front'); }} />
+
+                  {garment === 'boxer' && (
+                    <div className="flex items-center justify-center gap-2">
+                      {(['front', 'back'] as const).map((v) => (
+                        <button
+                          key={v}
+                          onClick={() => setView(v)}
+                          className={`px-4 py-2 text-xs font-bold uppercase tracking-widest rounded-md border transition-colors ${
+                            view === v
+                              ? 'border-fuchsia-500 bg-fuchsia-600/15 text-white'
+                              : 'border-zinc-800 text-zinc-500 hover:border-zinc-600'
+                          }`}
+                        >
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-zinc-800">
                     <div className="text-xs text-zinc-500 leading-relaxed">
