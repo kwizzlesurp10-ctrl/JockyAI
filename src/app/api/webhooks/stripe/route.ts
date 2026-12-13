@@ -33,9 +33,11 @@ async function fulfillBoxerBriefs(session: Stripe.Checkout.Session) {
     return;
   }
 
-  const printAreas: Record<string, { src: string }> = {};
+  const printAreas: Record<string, Array<{ src: string; x: number; y: number; scale: number; angle: number }>> = {};
   for (const area of PRINTIFY_BOXER_BRIEF_AREAS) {
-    printAreas[area] = { src: imageUrl };
+    // Printify's public order API requires each print area to be an ARRAY of
+    // image objects carrying x/y/scale/angle. Verified against a live order.
+    printAreas[area] = [{ src: imageUrl, x: 0.5, y: 0.5, scale: 1, angle: 0 }];
   }
 
   const printifyRes = await fetch(
