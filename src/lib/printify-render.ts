@@ -23,10 +23,11 @@ export async function getPrintifyRenderUrl(imageUrl: string): Promise<string | n
     'Content-Type': 'application/json',
   };
   const base = `https://api.printify.com/v1/shops/${shopId}`;
+  const uploadBase = `https://api.printify.com/v1`;
 
   try {
-    // 1. Upload the image by URL.
-    const up = await fetch(`${base}/uploads/images.json`, {
+    // 1. Upload the image by URL. (Endpoint is /v1/uploads/images.json — NOT shop-scoped.)
+    const up = await fetch(`${uploadBase}/uploads/images.json`, {
       method: 'POST',
       headers,
       body: JSON.stringify({
