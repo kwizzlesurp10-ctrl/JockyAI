@@ -67,14 +67,15 @@ export async function getPrintifyRenderUrl(imageUrl: string): Promise<string | n
     });
     if (!put.ok) return null;
 
-    // 3. Read mockups; return the front render.
+    // 3. Read mockups; return the front render (mockup objects expose no
+    //    position field - the camera angle lives in the src query string).
     const mk = await fetch(`${base}/products/${renderProductId}/mockup-selection.json`, { headers });
     if (!mk.ok) return null;
     const mockups = (await mk.json()) as any[];
-    const front = mockups.find(
-      (m) => (m.camera_label || m.position) === 'front'
-    );
-    return front?.src || mockups[0]?.src || null;
+    const front =
+      mockups.find((m) => (typeof m.src === 'string' && m.src.includes('front')) && !m.src.includes('person-front')) ||
+      mockups[0];
+    return front?.src || null;
   } catch (err) {
     console.error('Printify render failed:', err);
     return null;
