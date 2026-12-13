@@ -5,7 +5,8 @@ import { getPrintifyRenderUrl } from '@/lib/printify-render';
 
 export async function POST(req: Request) {
   try {
-    const { prompt } = await req.json();
+    const { prompt, garment } = await req.json();
+    const isJockstrap = garment === 'jockstrap';
 
     const result = await generateObject({
       model: 'openai/gpt-5.4-nano',
@@ -69,16 +70,17 @@ RULES:
       throw new Error("No image was returned by the AI.");
     }
 
-    const productionRender = process.env.PRINTIFY_RENDER_PRODUCT_ID
+    // Printify mockup render is only relevant for boxer (the render product IS
+    // a boxer-briefs garment); skip it for jockstrap.
+    const productionRender = !isJockstrap && process.env.PRINTIFY_RENDER_PRODUCT_ID
       ? await getPrintifyRenderUrl(public_image_url)
       : null;
 
-    // Jockstrap has no Printify render product (and boxer already gets the real
-    // model-worn person render), so only when no person render exists, synthesize
-    // a photorealistic finished-product photo of the garment wearing the same
-    // pattern style. On by default; set JOCKSTRAP_FINAL_PRODUCT=off to skip.
+    // Jockstrap has no Printify render product, so synthesize a photorealistic
+    // finished-product photo of the garment wearing the same pattern style.
+    // On by default; set JOCKSTRAP_FINAL_PRODUCT=off to skip.
     let jockstrap_final = null;
-    if (!productionRender?.personFront && process.env.JOCKSTRAP_FINAL_PRODUCT !== 'off') {
+    if (isJockstrap && process.env.JOCKSTRAP_FINAL_PRODUCT !== 'off') {
       try {
         const fp = await generateImage({
           model: 'openai/gpt-image-2',

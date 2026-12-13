@@ -261,7 +261,7 @@ export default function Home() {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt })
+        body: JSON.stringify({ prompt, garment })
       });
       const data = await res.json();
       setResult(data);
@@ -295,6 +295,22 @@ export default function Home() {
             <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
               Your exact aesthetic, kink, or identity—rendered in high-res AI, mapped to a real garment, and shipped discreetly to your door. Forget mass-market pride drops. Build your own fantasy.
             </p>
+
+            <div className="flex items-center justify-center gap-2 pt-4">
+              {(['boxer', 'jockstrap'] as const).map((g) => (
+                <button
+                  key={g}
+                  onClick={() => setGarment(g)}
+                  className={`px-5 py-2 text-sm font-bold uppercase tracking-widest rounded-md border transition-colors ${
+                    garment === g
+                      ? 'border-fuchsia-500 bg-fuchsia-600/15 text-white'
+                      : 'border-zinc-700 text-zinc-500 hover:border-zinc-500'
+                  }`}
+                >
+                  {g === 'boxer' ? 'Boxer Briefs' : 'Jockstrap'}
+                </button>
+              ))}
+            </div>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 w-full">
               <input
