@@ -176,12 +176,11 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [garment, setGarment] = useState<GarmentType>('boxer');
 
-  // Real Printify blueprint-406 production render (front) — pulled live from the
-  // shop product's mockup-selection API. Null for jockstrap (no POD jockstrap).
+  // Per-generation real Printify render (front) of this pattern, produced by
+  // /api/generate via the mockup-selection path. Null when render is off, slow,
+  // or unavailable -> falls back to the accurate SVG silhouette.
   const productionUrl: string | null =
-    garment === 'boxer'
-      ? 'https://images.printify.com/mockup/6b1e1237c5658656a40ea0c7/61882/2577/api-jocky-ai-real-test-order-no-chargeship-test-customer.jpg?camera_label=front'
-      : null;
+    garment === 'boxer' ? result?.production_render_url || null : null;
 
   const handleGenerate = async () => {
     if (!prompt) return;

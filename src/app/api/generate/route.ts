@@ -1,6 +1,7 @@
 import { generateImage, generateObject } from 'ai';
 import { z } from 'zod';
 import { put } from '@vercel/blob';
+import { getPrintifyRenderUrl } from '@/lib/printify-render';
 
 export async function POST(req: Request) {
   try {
@@ -68,10 +69,15 @@ RULES:
       throw new Error("No image was returned by the AI.");
     }
 
+    const productionRenderUrl = process.env.PRINTIFY_RENDER_PRODUCT_ID
+      ? await getPrintifyRenderUrl(public_image_url)
+      : null;
+
     return Response.json({
       ...result.object,
       public_image_url,
       embedded_image,
+      production_render_url: productionRenderUrl,
     });
   } catch (error) {
     console.error(error);
