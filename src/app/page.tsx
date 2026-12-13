@@ -253,15 +253,18 @@ export default function Home() {
         : (result?.production_render_url || null)
       : null;
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (garmentOverride?: GarmentType) => {
     if (!prompt) return;
+    const target = garmentOverride || garment;
+    if (target !== garment) setGarment(target);
+    setView('front');
     setIsLoading(true);
     setResult(null);
     try {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, garment })
+        body: JSON.stringify({ prompt, garment: target })
       });
       const data = await res.json();
       setResult(data);
@@ -270,6 +273,13 @@ export default function Home() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const switchGarment = (g: GarmentType) => {
+    setGarment(g);
+    setView('front');
+    // Re-render against the chosen garment so the pattern + final product match.
+    if (result?.public_image_url && prompt) handleGenerate(g);
   };
 
   const goCheckout = () => {
@@ -300,7 +310,7 @@ export default function Home() {
               {(['boxer', 'jockstrap'] as const).map((g) => (
                 <button
                   key={g}
-                  onClick={() => setGarment(g)}
+                  onClick={() => switchGarment(g)}
                   className={`px-5 py-2 text-sm font-bold uppercase tracking-widest rounded-md border transition-colors ${
                     garment === g
                       ? 'border-fuchsia-500 bg-fuchsia-600/15 text-white'
@@ -345,7 +355,7 @@ export default function Home() {
               {result.public_image_url ? (
                 <div className="space-y-6">
                   <FittingRoomMockup imageUrl={result.public_image_url} garment={garment} productionUrl={productionUrl} />
-                  <GarmentPicker value={garment} onChange={(g) => { setGarment(g); setView('front'); }} />
+                  <GarmentPicker value={garment} onChange={switchGarment} />
 
                   {garment === 'boxer' && (
                     <div className="flex items-center justify-center gap-2">
