@@ -332,7 +332,7 @@ export default function Home() {
                 className="w-full max-w-lg px-6 py-4 bg-zinc-900 border border-zinc-800 text-white focus:outline-none focus:border-fuchsia-500"
               />
               <button
-                onClick={handleGenerate}
+                onClick={() => handleGenerate()}
                 disabled={isLoading}
                 className="w-full sm:w-auto px-8 py-4 bg-white text-black font-bold uppercase tracking-wider hover:bg-gray-200 transition-colors duration-300 disabled:opacity-50 flex-shrink-0"
               >
