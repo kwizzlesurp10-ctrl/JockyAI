@@ -8,11 +8,20 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'dummy_key', {
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 // --- Printify / Merchize: fully automated boxer-brief fulfillment ---
-// Blueprint 406 = "Men's Boxer Briefs (AOP) – Generic brand" (confirmed via
-// Printify public catalog: /v1/catalog/blueprints.json). Variant and provider
-// IDs require the authenticated API token and your shop catalog, so they are
-// read from env to avoid hardcoding a size/region you may not use.
+// Confirmed from Printify catalog API (live):
+//   blueprint 406 = "Men's Boxer Briefs (AOP) – Generic brand"
+//   print provider 14 = ArtsAdd (the only provider for this blueprint)
+//   variants 61879..61885 = XS, S, M, L, XL, 2XL, 3XL (Black stitching)
+//   AOP print areas (M): front, front_left_leg, front_right_leg, back, gusset
+// Variant + provider are env-configurable so size can change without redeploy.
 const BOXER_BRIEF_BLUEPRINT_ID = 406;
+const PRINTIFY_BOXER_BRIEF_AREAS = [
+  'front',
+  'front_left_leg',
+  'front_right_leg',
+  'back',
+  'gusset',
+];
 
 async function fulfillBoxerBriefs(session: Stripe.Checkout.Session) {
   const imageUrl = session.metadata?.public_image_url;
@@ -24,8 +33,13 @@ async function fulfillBoxerBriefs(session: Stripe.Checkout.Session) {
     return;
   }
 
+  const printAreas: Record<string, { src: string }> = {};
+  for (const area of PRINTIFY_BOXER_BRIEF_AREAS) {
+    printAreas[area] = { src: imageUrl };
+  }
+
   const printifyRes = await fetch(
-    `https://api.printify.com/v1/shops/${process.env.PRINTIFY_SHOP_ID}/orders.json`,
+    `https://api.printify.com/v1/shops/${process.env.PRINTIFY_SHOP_ID || '28703313'}/orders.json`,
     {
       method: 'POST',
       headers: {
@@ -38,12 +52,10 @@ async function fulfillBoxerBriefs(session: Stripe.Checkout.Session) {
         line_items: [
           {
             blueprint_id: BOXER_BRIEF_BLUEPRINT_ID,
-            print_provider_id: Number(process.env.PRINTIFY_PRINT_PROVIDER_ID || 6),
-            variant_id: Number(process.env.PRINTIFY_BOXER_BRIEF_VARIANT_ID || 0),
+            print_provider_id: Number(process.env.PRINTIFY_PRINT_PROVIDER_ID || 14),
+            variant_id: Number(process.env.PRINTIFY_BOXER_BRIEF_VARIANT_ID || 61881),
             quantity: 1,
-            print_areas: {
-              default: { assets: [{ asset_id: imageUrl }] },
-            },
+            print_areas: printAreas,
           },
         ],
         send_shipping_notification: true,
