@@ -12,82 +12,105 @@ function SeamlessPattern({ imageUrl }: { imageUrl: string }) {
   );
 }
 
-function FittingRoomMockup({ imageUrl, garment }: { imageUrl: string; garment: GarmentType }) {
+function FittingRoomMockup({ imageUrl, garment, productionUrl }: { imageUrl: string; garment: GarmentType; productionUrl?: string | null }) {
   return (
     <div className="relative w-full bg-zinc-950 rounded-md overflow-hidden border border-zinc-800 flex items-center justify-center aspect-[4/5] max-h-[60vh]">
-      <svg viewBox="0 0 400 320" className="w-full h-full" role="img" aria-label={`${garment} pattern preview`}>
-        <defs>
-          <SeamlessPattern imageUrl={imageUrl} />
-        </defs>
+      {productionUrl ? (
+        <img
+          src={productionUrl}
+          alt={`${garment} production render`}
+          className="w-full h-full object-contain"
+        />
+      ) : (
+        <svg viewBox="0 0 400 320" className="w-full h-full" role="img" aria-label={`${garment} pattern preview`}>
+          <defs>
+            <SeamlessPattern imageUrl={imageUrl} />
+          </defs>
 
         {garment === 'boxer' ? (
           <g>
-            {/* Men's AOP Boxer Briefs - front view silhouette */}
+            {/* Men's AOP Boxer Briefs - front technical flat.
+                Contoured front pouch (drop centre seam), short legs,
+                elastic waistband with center-front fly seam. */}
             <path
-              d="M40 36
-                 C40 26 60 20 200 20
-                 C340 20 360 26 360 36
-                 L356 100
-                 C355 158 320 196 280 216
-                 L276 270
-                 C276 286 268 292 254 292
-                 C240 292 234 284 236 268
-                 L242 216
-                 C214 232 186 232 158 216
-                 L164 268
-                 C166 284 160 292 146 292
-                 C132 292 124 286 124 270
-                 L120 216
-                 C80 196 45 158 44 100
+              d="M54 34
+                 C54 24 78 16 200 16
+                 C322 16 346 24 346 34
+                 L342 106
+                 C340 172 300 208 252 232
+                 L252 286
+                 C252 302 243 308 228 308
+                 C213 308 205 300 207 284
+                 L212 234
+                 C188 246 164 244 140 230
+                 L138 288
+                 C136 304 127 310 112 310
+                 C97 310 91 304 93 288
+                 L98 216
+                 C58 196 44 152 46 92
                  Z"
               fill="url(#seam)"
-              stroke="#000"
-              strokeWidth="2"
-              strokeOpacity="0.35"
+              stroke="#0b0f14"
+              strokeWidth="2.5"
+              strokeOpacity="0.5"
             />
-            {/* waistband */}
-            <rect x="40" y="20" width="320" height="26" fill="#111" opacity="0.85" />
-            {/* seam detail lines */}
-            <g stroke="#000" strokeWidth="2" strokeOpacity="0.25" fill="none">
-              <path d="M200 46 L200 216" />
-              <path d="M44 80 C90 76 310 76 356 80" />
-            </g>
+            {/* elastic waistband */}
+            <path d="M54 34 C78 22 106 16 200 16 C294 16 322 22 346 34 L342 44 C318 32 282 26 200 26 C118 26 82 32 58 44 Z"
+              fill="#0d1117" opacity="0.95" />
+            {/* contoured pouch - centre drop seam */}
+            <path
+              d="M200 60 C188 96 178 128 168 164 C162 188 172 208 200 224 C228 208 238 188 232 164 C222 128 212 96 200 60 Z"
+              fill="none" stroke="#0b0f14" strokeWidth="2" strokeOpacity="0.35"
+            />
+            {/* centre-front fly seam down to pouch */}
+            <path d="M200 40 L200 78" fill="none" stroke="#0b0f14" strokeWidth="1.6" strokeOpacity="0.3" />
           </g>
         ) : (
-          <g>
-            {/* Jockstrap - front silhouette: waistband, pouch, straps */}
-            <rect x="52" y="30" width="296" height="26" rx="4"
-              fill="#111" opacity="0.9" />
+          <g transform="translate(200 100) scale(1.55) translate(-200 -100)">
+            {/* Jockstrap - front technical flat: high front waistband,
+                contoured drop pouch, two leg straps running from pouch to
+                the legs, rear is waistband-only. */}
+            {/* waistband (front panel) */}
             <path
-              d="M70 32
-                 C70 26 96 20 200 20
-                 C304 20 330 26 330 32
-                 L327 56
-                 C324 96 266 136 200 138
-                 C134 136 76 96 73 56
+              d="M64 22 C64 10 118 4 200 4 C282 4 336 10 336 22 L336 42 C336 54 282 58 200 58 C118 58 76 54 76 42 Z"
+              fill="#0d1117" opacity="0.95"
+            />
+            {/* waistband centre front seam tab */}
+            <path d="M200 4 L200 20" fill="none" stroke="#0b0f14" strokeWidth="2" strokeOpacity="0.4" />
+            {/* contoured pouch (drops below waistband) */}
+            <path
+              d="M88 40
+                 C88 34 116 28 200 28
+                 C284 28 312 34 312 40
+                 C312 74 276 112 200 118
+                 C124 112 88 74 88 40
                  Z"
               fill="url(#seam)"
-              stroke="#000" strokeWidth="2" strokeOpacity="0.35"
+              stroke="#0b0f14"
+              strokeWidth="2.5"
+              strokeOpacity="0.5"
             />
-            {/* pouch accent */}
-            <path
-              d="M146 118 C150 158 250 158 254 118"
-              fill="none" stroke="#000" strokeWidth="3" strokeOpacity="0.3"
-            />
-            {/* leg straps */}
-            <g stroke="#111" strokeWidth="7" strokeLinecap="round" opacity="0.9">
-              <path d="M84 34 C70 68 62 104 66 138" />
-              <path d="M316 34 C330 68 338 104 334 138" />
+            {/* pouch centre seam + side dart seams for anatomical contour */}
+            <path d="M200 40 C190 64 188 92 200 116" fill="none" stroke="#0b0f14" strokeWidth="2" strokeOpacity="0.35" />
+            <path d="M112 52 C128 66 148 78 176 90" fill="none" stroke="#0b0f14" strokeWidth="2" strokeOpacity="0.28" />
+            <path d="M288 52 C272 66 252 78 224 90" fill="none" stroke="#0b0f14" strokeWidth="2" strokeOpacity="0.28" />
+            {/* leg straps (front view shows the two straps dropping from pouch
+                sides down to the leg line and wrapping forward) */}
+            <g fill="none" strokeLinecap="round">
+              <path d="M96 44 C78 84 70 132 76 176" stroke="#0d1117" strokeWidth="9" opacity="0.95" />
+              <path d="M304 44 C322 84 330 132 324 176" stroke="#0d1117" strokeWidth="9" opacity="0.95" />
+              <path d="M96 44 C78 84 70 132 76 176" stroke="#5a6472" strokeWidth="2.5" />
+              <path d="M304 44 C322 84 330 132 324 176" stroke="#5a6472" strokeWidth="2.5" />
             </g>
-            <g stroke="#555" strokeWidth="2" strokeLinecap="round">
-              <path d="M84 34 C70 68 62 104 66 138" fill="none" />
-              <path d="M316 34 C330 68 338 104 334 138" fill="none" />
-            </g>
+            {/* strap-to-pouch attachment points */}
+            <circle cx="96" cy="46" r="3.5" fill="#0d1117" />
+            <circle cx="304" cy="46" r="3.5" fill="#0d1117" />
           </g>
         )}
 
         <AopGuides />
-      </svg>
+        </svg>
+      )}
 
       {/* inner shading for depth */}
       <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_60px_black]" />
@@ -152,6 +175,13 @@ export default function Home() {
   const [result, setResult] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [garment, setGarment] = useState<GarmentType>('boxer');
+
+  // Real Printify blueprint-406 production render (front) — pulled live from the
+  // shop product's mockup-selection API. Null for jockstrap (no POD jockstrap).
+  const productionUrl: string | null =
+    garment === 'boxer'
+      ? 'https://images.printify.com/mockup/6b1e1237c5658656a40ea0c7/61882/2577/api-jocky-ai-real-test-order-no-chargeship-test-customer.jpg?camera_label=front'
+      : null;
 
   const handleGenerate = async () => {
     if (!prompt) return;
@@ -228,7 +258,7 @@ export default function Home() {
 
               {result.public_image_url ? (
                 <div className="space-y-6">
-                  <FittingRoomMockup imageUrl={result.public_image_url} garment={garment} />
+                  <FittingRoomMockup imageUrl={result.public_image_url} garment={garment} productionUrl={productionUrl} />
                   <GarmentPicker value={garment} onChange={setGarment} />
 
                   <div className="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-zinc-800">
