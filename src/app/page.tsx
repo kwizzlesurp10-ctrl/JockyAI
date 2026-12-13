@@ -135,6 +135,60 @@ function FittingRoomMockup({ imageUrl, garment, productionUrl }: { imageUrl: str
   );
 }
 
+function FinalProductPreview({ frontUrl, backUrl }: { frontUrl?: string | null; backUrl?: string | null }) {
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [fpView, setFpView] = useState<'front' | 'back'>('front');
+  const src = fpView === 'back' && backUrl ? backUrl : frontUrl;
+
+  if (!src) return null;
+
+  return (
+    <div className="border-t border-zinc-800 pt-6">
+      <div className="flex items-center justify-between mb-4">
+        <h4 className="text-fuchsia-400 font-black uppercase tracking-wider text-sm">Final Product</h4>
+        {backUrl && (
+          <div className="flex gap-1">
+            {(['front', 'back'] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() => setFpView(v)}
+                className={`px-3 py-1 text-[10px] font-bold uppercase tracking-widest rounded border transition-colors ${
+                  fpView === v ? 'border-fuchsia-500 text-white' : 'border-zinc-700 text-zinc-500'
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="relative rounded-md overflow-hidden bg-black border border-zinc-700 flex items-center justify-center aspect-[4/5] max-h-[70vh]">
+        {!imgLoaded && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="flex items-center gap-3 text-zinc-400">
+              <span className="inline-block w-5 h-5 border-2 border-fuchsia-500 border-t-transparent rounded-full animate-spin"></span>
+              <span className="text-xs uppercase tracking-widest">Preparing your final product…</span>
+            </div>
+          </div>
+        )}
+        <img
+          src={src}
+          alt="Final product"
+          onLoad={() => setImgLoaded(true)}
+          className={`w-full h-full object-contain transition-opacity duration-500 ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+        />
+        {/* soft vignette for a product-photo feel */}
+        <div className="absolute inset-0 pointer-events-none shadow-[inset_0_0_90px_black]" />
+      </div>
+
+      <p className="mt-3 text-center text-[11px] uppercase tracking-widest text-zinc-500">
+        Photorealistic render of your garment — printed, cut &amp; sewn
+      </p>
+    </div>
+  );
+}
+
 function GarmentPicker({ value, onChange }: { value: GarmentType; onChange: (g: GarmentType) => void }) {
   const opts: { key: GarmentType; label: string; sub: string; price: string }[] = [
     { key: 'boxer', label: 'Boxer Briefs', sub: 'Automated on-demand', price: '$32' },
@@ -294,6 +348,15 @@ export default function Home() {
                       ))}
                     </div>
                   )}
+
+                  <FinalProductPreview
+                    frontUrl={
+                      garment === 'boxer'
+                        ? (result.final_product_url || result.production_render_url)
+                        : (result.production_render_url || result.final_product_url)
+                    }
+                    backUrl={garment === 'boxer' ? (result.final_product_back_url || null) : null}
+                  />
 
                   <div className="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-zinc-800">
                     <div className="text-xs text-zinc-500 leading-relaxed">

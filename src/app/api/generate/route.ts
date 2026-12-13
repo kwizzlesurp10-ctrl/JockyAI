@@ -73,12 +73,42 @@ RULES:
       ? await getPrintifyRenderUrl(public_image_url)
       : null;
 
+    // Jockstrap has no Printify render product (and boxer already gets the real
+    // model-worn person render), so only when no person render exists, synthesize
+    // a photorealistic finished-product photo of the garment wearing the same
+    // pattern style. On by default; set JOCKSTRAP_FINAL_PRODUCT=off to skip.
+    let jockstrap_final = null;
+    if (!productionRender?.personFront && process.env.JOCKSTRAP_FINAL_PRODUCT !== 'off') {
+      try {
+        const fp = await generateImage({
+          model: 'openai/gpt-image-2',
+          prompt: `${optimized_prompt}\n\nRender a professional e-commerce product photograph of a FINISHED black men's athletic jockstrap garment whose fabric is printed all over with exactly this repeating textile pattern (full coverage, pattern wraps naturally around the waistband and leg straps, fabric texture visible). Studio lighting, dark seamless background, premium quality, front three-quarter view showing only the finished garment. Clean flat-lay product photo, garment fills the frame. No people, no model, no nudity.`,
+          size: '1024x1024',
+          n: 1,
+          providerOptions: { openai: { outputFormat: 'png', moderation: 'low' } },
+        });
+        if (fp.images?.[0]) {
+          const bytes = Buffer.from(fp.images[0].uint8Array);
+          const blob = await put(`jocky-fp-${Date.now()}.png`, bytes, {
+            access: 'public',
+            contentType: 'image/png',
+          });
+          jockstrap_final = blob.url;
+        }
+      } catch (err) {
+        console.error('Jockstrap final-product render failed:', err);
+      }
+    }
+
     return Response.json({
       ...result.object,
       public_image_url,
       embedded_image,
       production_render_url: productionRender?.front || null,
       production_render_back_url: productionRender?.back || null,
+      final_product_url:
+        productionRender?.personFront || jockstrap_final || null,
+      final_product_back_url: productionRender?.personBack || null,
     });
   } catch (error) {
     console.error(error);

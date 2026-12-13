@@ -9,7 +9,12 @@
 //   3. read back mockup-selection and return the front render URL
 // Best-effort: any failure returns null so pattern generation never breaks.
 
-export type PrintifyRender = { front: string | null; back: string | null };
+export type PrintifyRender = {
+  front: string | null;
+  back: string | null;
+  personFront: string | null;
+  personBack: string | null;
+};
 
 export async function getPrintifyRenderUrl(imageUrl: string): Promise<PrintifyRender | null> {
   const token = process.env.PRINTIFY_API_TOKEN;
@@ -70,18 +75,24 @@ export async function getPrintifyRenderUrl(imageUrl: string): Promise<PrintifyRe
     });
     if (!put.ok) return null;
 
-    // 3. Read mockups; return front + back renders (mockup objects expose no
-    //    position field - the camera angle lives in the src query string).
+    // 3. Read mockups; return front, back, and model-worn (person) renders.
+    //    The person shots are the closest thing to a photorealistic "finished
+    //    product" Printify produces from the actual pattern.
     const mk = await fetch(`${base}/products/${renderProductId}/mockup-selection.json`, { headers });
     if (!mk.ok) return null;
     const mockups = (await mk.json()) as any[];
-    const front =
-      mockups.find((m) => (typeof m.src === 'string' && m.src.includes('front')) && !m.src.includes('person-front')) ||
-      mockups[0];
-    const back =
-      mockups.find((m) => (typeof m.src === 'string' && m.src.includes('camera_label=back')) && !m.src.includes('person-back')) ||
-      mockups.find((m) => typeof m.src === 'string' && m.src.includes('/back'));
-    return { front: front?.src || null, back: back?.src || null };
+    const byLabel = (label: string) =>
+      mockups.find((m) => typeof m.src === 'string' && m.src.includes(`camera_label=${label}`))?.src || null;
+    const front = byLabel('front');
+    const back = byLabel('back');
+    const personFront = byLabel('person-front');
+    const personBack = byLabel('person-back');
+    return {
+      front: front || mockups[0]?.src || null,
+      back,
+      personFront,
+      personBack,
+    };
   } catch (err) {
     console.error('Printify render failed:', err);
     return null;
